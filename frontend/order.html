@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>اطلب من طاولتك · Smart Café OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/qr.css">
+</head>
+<body>
+  <header class="qbar">
+    <div>
+      <div class="brand">Smart Café OS</div>
+      <h1 id="title">اطلب من طاولتك</h1>
+    </div>
+    <div class="tbadge" id="tbadge" hidden><small>طاولة</small><b id="tname"></b></div>
+  </header>
+
+  <main class="wrap">
+    <!-- wrong / missing table -->
+    <section id="v-error" hidden>
+      <p class="notice bad" id="err-text">امسح رمز QR الموجود على طاولتك عشان تطلب.</p>
+      <p class="muted">للتجربة افتح طاولة:</p>
+      <div class="row" id="demo-tables"></div>
+    </section>
+
+    <!-- menu -->
+    <section id="v-menu" hidden>
+      <p class="muted" style="margin:0 0 6px">اختار اللي بدك ياه، وبعدها أكّد الطلب. بتستلمه من عند الكاشير لما يجهز.</p>
+      <nav class="cats" id="cats" aria-label="أقسام المنيو"></nav>
+      <div id="items"><p class="muted">بنحمّل المنيو…</p></div>
+    </section>
+
+    <!-- tracking -->
+    <section id="v-track" hidden>
+      <div class="ticket">
+        <small>رقم طلبك</small>
+        <div class="no num" id="t-no">—</div>
+        <div class="meta" id="t-meta"></div>
+      </div>
+      <div id="t-notice"></div>
+      <ol class="steps" id="t-steps"></ol>
+      <table class="lines" id="t-lines"></table>
+      <div class="total"><span>المجموع</span><span class="num" id="t-total"></span></div>
+      <p class="muted" style="font-size:14px">الدفع والاستلام من عند الكاشير. خلّي هالصفحة مفتوحة، ورح نعطيك تنبيه لما طلبك يقرب يجهز.</p>
+      <div class="row">
+        <button class="ghost" id="new-order" type="button">طلب جديد</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- cart bar -->
+  <div class="cartbar" id="cartbar" hidden>
+    <div class="sum"><span id="c-count"></span> · <b class="num" id="c-total"></b></div>
+    <button class="primary" id="review" type="button">راجع الطلب</button>
+  </div>
+
+  <!-- review sheet -->
+  <div class="sheet-bg" id="sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <h2 id="sheet-title">طلبك لطاولة <span id="s-table"></span></h2>
+      <table class="lines" id="s-lines"></table>
+      <div class="total"><span>المجموع</span><span class="num" id="s-total"></span></div>
+      <fieldset>
+        <legend>في حدا عنده حساسية؟</legend>
+        <div class="checks" id="s-allergies"></div>
+      </fieldset>
+      <label for="s-note" class="muted" style="display:block;margin-bottom:4px">ملاحظة (اختياري)</label>
+      <textarea id="s-note" rows="2" maxlength="200" placeholder="مثلاً: بدون سكر"></textarea>
+      <div id="s-err"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="primary" id="confirm" type="button">تأكيد الطلب</button>
+        <button class="ghost" id="close-sheet" type="button">رجوع</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- almost ready / ready alert -->
+  <div class="alert" id="alert" role="alertdialog" aria-modal="true" aria-labelledby="a-big" hidden>
+    <div class="ring" aria-hidden="true"></div>
+    <p class="big" id="a-big"></p>
+    <p class="sub" id="a-sub"></p>
+    <div class="no num" id="a-no"></div>
+    <button type="button" id="a-ok">تمام، فهمت</button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/api.js"></script>
+  <script src="/static/order.js"></script>
+</body>
+</html>

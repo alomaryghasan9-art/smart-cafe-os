@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>الكاشير · استلام الطلبات · Smart Café OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/qr.css">
+</head>
+<body>
+  <header class="qbar">
+    <div>
+      <div class="brand">Smart Café OS</div>
+      <h1>الكاشير · تحضير واستلام الطلبات</h1>
+    </div>
+    <nav>
+      <a href="/">لوحة التحكم</a>
+      <button type="button" id="toggle-qr">رموز QR للطاولات</button>
+      <span class="muted" id="updated" style="align-self:center;color:#9aa0a6;font-size:13px"></span>
+    </nav>
+  </header>
+  <div class="counts" id="counts"></div>
+
+  <main class="cwrap">
+    <section id="qr-section" hidden>
+      <div class="row no-print" style="justify-content:space-between">
+        <p class="muted" style="margin:0">حط كل رمز على طاولته. الزبون بيمسحه بكاميرا التلفون وبيطلب مباشرة.</p>
+        <button class="ghost" type="button" id="print-qr">اطبع الرموز</button>
+      </div>
+      <div class="qrgrid" id="qrgrid"></div>
+    </section>
+
+    <div class="filters">
+      <label>الطاولة
+        <select id="f-table"><option value="">كل الطاولات</option></select>
+      </label>
+      <label><input type="checkbox" id="f-done"> اعرض الطلبات المستلمة والمرفوضة</label>
+    </div>
+    <div class="board" id="board"><p class="muted">بنحمّل الطلبات…</p></div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/api.js"></script>
+  <script src="/static/cashier.js"></script>
+</body>
+</html>
