@@ -104,6 +104,16 @@ class SqliteAdapter(DataAdapter):
     def create_order(self, *args, **kwargs):
         raise NotSupported("Creating orders is not wired to smart_cafe.db yet")
 
+    # Pickup flow: to wire it, add prep_status / pickup_no / token columns to `orders`.
+    def get_orders(self, table_id=None, include_done=False):
+        raise NotSupported("The pickup flow is not wired to smart_cafe.db yet")
+
+    def get_order_public(self, order_id, token):
+        raise NotSupported("The pickup flow is not wired to smart_cafe.db yet")
+
+    def set_prep_status(self, order_id, status):
+        raise NotSupported("The pickup flow is not wired to smart_cafe.db yet")
+
     def set_table_state(self, table_id, state):
         raise NotSupported("Table state changes are not wired to smart_cafe.db yet")
 

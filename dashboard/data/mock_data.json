@@ -1,5 +1,11 @@
 {
   "_note": "Mock source for Phase 1. Menu, prices, stock and allergens come from coffeehouse_menu_short.xlsx; this file only holds live-floor data (tables, orders, vision). Replace with smart_cafe.db / YOLO output later via the adapter layer.",
+  "qr_orders": [
+    {"table_id": "T6", "items": [{"item_code": "americano_m_hot", "qty": 1}, {"item_code": "water_still_std_cold", "qty": 2}],
+     "prep_status": "preparing", "note": "Demo QR order"},
+    {"table_id": "T4", "items": [{"item_code": "green_tea_m_hot", "qty": 2}, {"item_code": "cookie_choc_chip_std_room", "qty": 1}],
+     "prep_status": "almost_ready", "note": "Demo QR order"}
+  ],
   "rules": {
     "max_total_jod": 15.0,
     "max_auto_discount": 0.10,

@@ -24,6 +24,11 @@ const Api = (() => {
     reject: (id, note = "") => request("POST", `/api/approvals/${encodeURIComponent(id)}/reject`, { note }),
     vision: () => request("GET", "/api/vision/latest"),
     audit: () => request("GET", "/api/audit"),
+    qrMenu: () => request("GET", "/api/qr/menu"),
+    qrOrder: (body) => request("POST", "/api/qr/orders", body),
+    qrStatus: (id, token) => request("GET", `/api/qr/orders/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`),
+    orders: (includeDone) => request("GET", "/api/orders" + (includeDone ? "?include_done=true" : "")),
+    setPrep: (id, status) => request("POST", `/api/orders/${encodeURIComponent(id)}/prep`, { status }),
     agentStatus: () => request("GET", "/api/agent/status"),
     agentOrder: (text) => request("POST", "/api/agent/order", { text }),
   };

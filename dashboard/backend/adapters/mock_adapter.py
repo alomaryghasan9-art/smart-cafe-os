@@ -4,11 +4,12 @@ State is kept in memory, so approvals/stock changes reset when the server restar
 """
 import copy
 import json
+import secrets
 import threading
 from datetime import datetime
 from pathlib import Path
 
-from .base import DataAdapter, TABLE_STATES
+from .base import DataAdapter, PREP_STATUSES, TABLE_STATES
 from .. import rules
 from ..menu_loader import load_menu, stock_status
 
@@ -32,9 +33,20 @@ class MockAdapter(DataAdapter):
         self.vision = copy.deepcopy(self._seed["vision"])
         self.approvals = {}
         self.audit = []
+        self._seq, self._pickup = 2000, 100
         for order in self.orders.values():
+            self._pickup += 1
+            order.setdefault("prep_status", "new")
+            order.setdefault("pickup_no", self._pickup)
+            order.setdefault("source", "cashier")
+            order["prep_updated_at"] = order["created_at"]
             if order["status"] == "pending":
                 self._route_order(order)
+        # Demo QR orders so the pickup flow can be tried straight away.
+        for demo in self._seed.get("qr_orders", []):
+            res = self.create_order(demo["table_id"], demo["items"], source="qr", note=demo.get("note", ""))
+            if demo.get("prep_status", "new") != "new":
+                self.set_prep_status(res["order"]["order_id"], demo["prep_status"])
 
     # ---------- helpers ----------
     @property
@@ -85,7 +97,11 @@ class MockAdapter(DataAdapter):
         return {"order_id": o["order_id"], "table_id": o["table_id"], "status": o["status"],
                 "approval": o.get("approval"), "created_at": o["created_at"],
                 "discount_pct": o.get("discount_pct", 0), "items": lines,
-                "subtotal_jod": subtotal, "total_jod": total}
+                "subtotal_jod": subtotal, "total_jod": total,
+                "source": o.get("source", "cashier"), "note": o.get("note", ""),
+                "pickup_no": o.get("pickup_no"), "prep_status": o.get("prep_status", "new"),
+                "prep_updated_at": o.get("prep_updated_at", o["created_at"]),
+                "approval_id": f"A-{o['order_id']}" if f"A-{o['order_id']}" in self.approvals else None}
 
     # ---------- menu ----------
     def get_menu(self):
@@ -146,17 +162,55 @@ class MockAdapter(DataAdapter):
                     t["declared_allergies"].append(a)
             if guests:
                 t["guests"] = int(guests)
-            self._seq = getattr(self, "_seq", 2000) + 1
-            order = {"order_id": f"O-{self._seq}", "table_id": table_id, "created_at": _now(),
+            self._seq += 1
+            self._pickup += 1
+            now = _now()
+            order = {"order_id": f"O-{self._seq}", "table_id": table_id, "created_at": now,
                      "discount_pct": float(discount_pct or 0), "items": clean, "status": "pending",
-                     "source": source, "note": note, "agent_summary": agent_summary}
+                     "source": source, "note": note, "agent_summary": agent_summary,
+                     "pickup_no": self._pickup, "prep_status": "new", "prep_updated_at": now,
+                     "token": secrets.token_urlsafe(12)}
             self.orders[order["order_id"]] = order
             t["active_order_id"] = order["order_id"]
-            self._log("ORDER_CREATED", order_id=order["order_id"], table_id=table_id, source=source)
+            self._log("ORDER_CREATED", order_id=order["order_id"], table_id=table_id, source=source,
+                      pickup_no=order["pickup_no"])
             triggers, approval = self._route_order(order)
         return {"order": self._order_view(order["order_id"]), "triggers": triggers,
                 "approval_id": approval["approval_id"] if approval else None,
-                "status": "pending_approval" if approval else "auto_approved"}
+                "status": "pending_approval" if approval else "auto_approved",
+                "token": order["token"]}
+
+    # ---------- pickup flow ----------
+    def get_orders(self, table_id=None, include_done=False):
+        out = []
+        for o in self.orders.values():
+            if table_id and o["table_id"] != table_id:
+                continue
+            if not include_done and (o.get("prep_status") == "picked_up" or o["status"] == "rejected"):
+                continue
+            out.append(self._order_view(o["order_id"]))
+        return sorted(out, key=lambda o: o["created_at"], reverse=True)
+
+    def get_order_public(self, order_id, token):
+        o = self.orders.get(order_id)
+        if not o or not token or not secrets.compare_digest(o.get("token", ""), token):
+            raise KeyError(order_id)
+        return self._order_view(order_id)
+
+    def set_prep_status(self, order_id, status):
+        if status not in PREP_STATUSES:
+            raise ValueError(f"Unknown prep status {status}")
+        with self._lock:
+            o = self.orders.get(order_id)
+            if not o:
+                raise KeyError(order_id)
+            if o["status"] == "rejected":
+                raise ValueError(f"{order_id} was rejected")
+            if o["status"] != "approved":
+                raise ValueError(f"{order_id} is waiting for approval; approve it first")
+            old, o["prep_status"], o["prep_updated_at"] = o.get("prep_status", "new"), status, _now()
+            self._log("PREP_STATUS", order_id=order_id, table_id=o["table_id"], old=old, new=status)
+        return self._order_view(order_id)
 
     def set_table_state(self, table_id, state):
         if state not in TABLE_STATES:

@@ -200,6 +200,7 @@ class OrderAgent:
             res = self.data.create_order(
                 args["table_id"].upper(), args["items"], args["discount_pct"], args["guest_allergies"],
                 args["guests"] or None, note="", source="agent", agent_summary=args["summary_ar"])
+            res.pop("token", None)   # guest tracking token: not needed by the model
             self._submitted = res
             return res
         raise ValueError(f"unknown tool {name}")

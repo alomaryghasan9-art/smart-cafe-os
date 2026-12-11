@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-from .base import DataAdapter, NotSupported, TABLE_STATES
+from .base import DataAdapter, NotSupported, PREP_STATUSES, TABLE_STATES
 
 DASHBOARD_DIR = Path(__file__).resolve().parents[2]
 PROJECT_DIR = DASHBOARD_DIR.parent
@@ -23,4 +23,4 @@ def get_adapter() -> DataAdapter:
     return MockAdapter(MOCK_PATH, MENU_PATH)
 
 
-__all__ = ["get_adapter", "DataAdapter", "NotSupported", "TABLE_STATES"]
+__all__ = ["get_adapter", "DataAdapter", "NotSupported", "PREP_STATUSES", "TABLE_STATES"]

@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Smart Café OS — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Readex+Pro:wght@300;400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -18,6 +20,8 @@
     <div class="meta">
       <span class="pill" id="source-pill">source: …</span>
       <span class="muted" id="last-refresh">—</span>
+      <a class="btn ghost" href="/cashier" style="display:inline-flex;align-items:center;text-decoration:none">Cashier pickup</a>
+      <a class="btn ghost" href="/order?table=T1" style="display:inline-flex;align-items:center;text-decoration:none">Guest QR order</a>
       <button class="btn ghost" id="refresh-btn" type="button">Refresh</button>
     </div>
   </header>
