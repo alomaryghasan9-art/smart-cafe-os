@@ -132,6 +132,7 @@
       lastStatus = null;
       renderTrack(res.order);
       startPolling();
+      enablePush(true);      // already allowed before: subscribe this new order quietly
     } catch (e) {
       $("s-err").innerHTML = `<div class="err">ما قدرنا نبعت الطلب: ${esc(e.message)}</div>`;
     } finally { $("confirm").disabled = false; }
@@ -148,6 +149,11 @@
 
     const idx = STEPS.findIndex(([k]) => k === o.prep_status);
     $("t-steps").innerHTML = STEPS.map(([, label], i) => `<li class="${i < idx ? "done" : i === idx ? "now" : ""}">${label}</li>`).join("");
+
+    const etaOn = o.status === "approved" && o.eta_min && ["new", "preparing"].includes(o.prep_status);
+    $("t-eta").hidden = !etaOn;
+    if (etaOn) $("t-eta").innerHTML = `الوقت المتوقع: حوالي <b class="num">${o.eta_min}</b> ${o.eta_min <= 10 && o.eta_min > 2 ? "دقايق" : "دقيقة"}`;
+    $("t-push").hidden = !pushSupported() || ["ready", "picked_up"].includes(o.prep_status) || o.status === "rejected";
 
     let notice = "";
     if (o.status === "pending") notice = `<div class="notice">طلبك بانتظار تأكيد الكاشير (بسبب الحساسية أو المبلغ أو المخزون). رح يبلّش التحضير أول ما يتأكد.</div>`;
@@ -188,6 +194,42 @@
   function startPolling() { stopPolling(); pollTimer = setInterval(poll, POLL_MS); }
   function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
 
+  // ---------- push notifications (work with the screen locked) ----------
+  function pushSupported() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext; }
+  function b64ToBytes(s) {
+    const pad = "=".repeat((4 - (s.length % 4)) % 4), raw = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  }
+  function pushState(on, note) {
+    $("t-push").classList.toggle("on", on);
+    $("push-btn").hidden = on;
+    $("push-note").textContent = note;
+  }
+  async function enablePush(silent = false) {
+    if (!current || !pushSupported()) return;
+    try {
+      if (!silent) {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") { pushState(false, "ما سمحت بالإشعارات. فيك تسمح من إعدادات المتصفح، أو خلّي الصفحة مفتوحة."); return; }
+      } else if (Notification.permission !== "granted") return;
+      const { enabled, public_key } = await Api.pushKey();
+      if (!enabled) { $("t-push").hidden = true; return; }
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      const key = b64ToBytes(public_key);
+      if (sub && sub.options?.applicationServerKey) {        // server restarted with a new key -> resubscribe
+        const old = new Uint8Array(sub.options.applicationServerKey);
+        if (old.length !== key.length || old.some((v, i) => v !== key[i])) { await sub.unsubscribe(); sub = null; }
+      }
+      sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      await Api.pushSubscribe({ order_id: current.order_id, token: current.token, subscription: sub.toJSON() });
+      pushState(true, "الإشعارات شغّالة ✓ بنبعتلك إشعار لما طلبك يقرب يجهز.");
+    } catch (e) {
+      if (!silent) pushState(false, "ما زبطت الإشعارات على هالمتصفح. خلّي الصفحة مفتوحة وبيوصلك التنبيه.");
+    }
+  }
+
   // ---------- start ----------
   function startMenu() {
     $("title").textContent = "اطلب من طاولتك";
@@ -196,7 +238,12 @@
   async function boot() {
     let data;
     try { data = await Api.qrMenu(); }
-    catch (e) { $("err-text").textContent = "ما قدرنا نوصل للمقهى. تأكد من الإنترنت وحاول مرة ثانية."; show("v-error"); return; }
+    catch (e) {
+      $("err-text").textContent = typeof Api.qrMenu !== "function"
+        ? "الصفحة محفوظة بنسخة قديمة. حدّث الصفحة (اسحبها لتحت) وحاول مرة ثانية."
+        : "ما قدرنا نوصل للمقهى. إذا الموقع كان نايم استنى دقيقة وحدّث الصفحة.";
+      show("v-error"); return;
+    }
     $("demo-tables").innerHTML = data.tables.map((t) => `<a class="ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="/order?table=${t}">${t}</a>`).join("");
     if (!data.tables.includes(TABLE)) { show("v-error"); return; }
     $("tname").textContent = TABLE; $("tbadge").hidden = false;
@@ -206,7 +253,7 @@
     if (current) {
       try {
         const o = await Api.qrStatus(current.order_id, current.token);
-        if (o.prep_status !== "picked_up" && o.status !== "rejected") { renderTrack(o); startPolling(); return; }
+        if (o.prep_status !== "picked_up" && o.status !== "rejected") { renderTrack(o); startPolling(); enablePush(true); return; }
       } catch { /* old or reset order */ }
       store.set(null); current = null;
     }
@@ -227,6 +274,7 @@
   $("close-sheet").addEventListener("click", closeSheet);
   $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
   $("confirm").addEventListener("click", confirmOrder);
+  $("push-btn").addEventListener("click", () => enablePush(false));
   $("a-ok").addEventListener("click", () => { $("alert").hidden = true; flashTitle.stop?.(); });
   $("new-order").addEventListener("click", () => {
     stopPolling(); store.set(null); current = null; lastStatus = null; startMenu();

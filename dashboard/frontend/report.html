@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تقرير آخر اليوم · Smart Café OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/qr.css?v=4">
+  <style>
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--band); color: #fff; padding: 0 max(4vw, 16px) 18px; }
+    .kpis div { padding: 2px 16px; border-inline-start: 1px solid #2e3134; }
+    .kpis div:first-child { border: 0; padding-inline-start: 0; }
+    .kpis b { display: block; font-family: "Barlow", sans-serif; font-size: clamp(26px, 4vw, 40px); font-weight: 300; line-height: 1.15; }
+    .kpis span { font-size: 13px; color: #b8bcc0; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-top: 18px; }
+    .card { background: var(--panel); border-top: 2px solid var(--ink); padding: 14px 16px; }
+    .card h2 { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
+    .bars { list-style: none; margin: 0; padding: 0; }
+    .bars li { display: grid; grid-template-columns: minmax(0, 9em) 1fr auto; gap: 10px; align-items: center; padding: 5px 0; font-size: 15px; }
+    .bars i { display: block; height: 10px; background: var(--blue); min-width: 4px; }
+    .kv { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+    .kv:last-child { border: 0; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ai { margin-top: 18px; border: 1px solid var(--line); border-top: 3px solid var(--blue); padding: 16px; }
+    .ai h2 { margin: 0; font-size: 20px; font-weight: 600; }
+    .ai pre { white-space: pre-wrap; font: inherit; font-size: 16px; line-height: 1.8; margin: 12px 0 0; }
+    .ai .meta { font-size: 13px; color: var(--muted); margin-top: 10px; }
+    @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; } .kpis div:nth-child(3) { border: 0; padding-inline-start: 0; } }
+    @media print { .qbar nav, .no-print { display: none !important; } .kpis { background: #fff; color: #000; } .kpis span { color: #444; } }
+  </style>
+</head>
+<body>
+  <header class="qbar">
+    <div>
+      <div class="brand">Smart Café OS</div>
+      <h1>تقرير آخر اليوم</h1>
+    </div>
+    <nav>
+      <a href="/cashier">الكاشير</a>
+      <a href="/">لوحة التحكم</a>
+      <button type="button" id="print">اطبع</button>
+    </nav>
+  </header>
+  <div class="kpis" id="kpis"></div>
+
+  <main class="cwrap">
+    <section class="ai" aria-live="polite">
+      <div class="row" style="justify-content:space-between">
+        <h2>ملخص المدير</h2>
+        <button class="primary no-print" id="gen" type="button">اكتب الملخص بالذكاء الاصطناعي</button>
+      </div>
+      <pre id="ai-text" class="muted">اكبس الزر وبيكتبلك الملخص من أرقام اليوم مع توصيات لبكرة.</pre>
+      <div class="meta" id="ai-meta"></div>
+    </section>
+
+    <div class="grid2">
+      <section class="card"><h2>الأكثر طلباً</h2><ul class="bars" id="top"></ul></section>
+      <section class="card"><h2>الطلبات</h2><div id="orders"></div></section>
+      <section class="card"><h2>السلامة والموافقات</h2><div id="safety"></div></section>
+      <section class="card"><h2>المخزون</h2><div id="stock"></div></section>
+    </div>
+    <p class="muted" style="font-size:13px;margin-top:18px">الأرقام محسوبة من بيانات النظام مباشرة. الذكاء الاصطناعي بس بيكتب الملخص منها، وما بيقدر يغيّر أي بيانات.</p>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/api.js?v=4"></script>
+  <script src="/static/report.js?v=4"></script>
+</body>
+</html>

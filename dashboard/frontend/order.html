@@ -7,7 +7,7 @@
   <title>اطلب من طاولتك · Smart Café OS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/qr.css">
+  <link rel="stylesheet" href="/static/qr.css?v=4">
 </head>
 <body>
   <header class="qbar">
@@ -40,7 +40,12 @@
         <div class="no num" id="t-no">—</div>
         <div class="meta" id="t-meta"></div>
       </div>
+      <div class="eta" id="t-eta" hidden></div>
       <div id="t-notice"></div>
+      <div class="notify" id="t-push" hidden>
+        <div><b>نبّهني حتى لو سكّرت التلفون</b><span id="push-note">بنبعتلك إشعار لما طلبك يقرب يجهز.</span></div>
+        <button class="primary" id="push-btn" type="button">فعّل الإشعارات</button>
+      </div>
       <ol class="steps" id="t-steps"></ol>
       <table class="lines" id="t-lines"></table>
       <div class="total"><span>المجموع</span><span class="num" id="t-total"></span></div>
@@ -87,7 +92,7 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/api.js"></script>
-  <script src="/static/order.js"></script>
+  <script src="/static/api.js?v=4"></script>
+  <script src="/static/order.js?v=4"></script>
 </body>
 </html>

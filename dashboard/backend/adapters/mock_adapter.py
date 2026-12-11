@@ -4,6 +4,7 @@ State is kept in memory, so approvals/stock changes reset when the server restar
 """
 import copy
 import json
+import math
 import secrets
 import threading
 from datetime import datetime
@@ -33,6 +34,7 @@ class MockAdapter(DataAdapter):
         self.vision = copy.deepcopy(self._seed["vision"])
         self.approvals = {}
         self.audit = []
+        self.prep_minutes = {k: v for k, v in self._seed.get("prep_minutes", {}).items() if not k.startswith("_")}
         self._seq, self._pickup = 2000, 100
         for order in self.orders.values():
             self._pickup += 1
@@ -40,8 +42,12 @@ class MockAdapter(DataAdapter):
             order.setdefault("pickup_no", self._pickup)
             order.setdefault("source", "cashier")
             order["prep_updated_at"] = order["created_at"]
+            order["prep_history"] = {"new": order["created_at"]}
             if order["status"] == "pending":
                 self._route_order(order)
+            elif order["status"] == "approved":
+                order["prep_status"] = "picked_up"     # seed orders are from earlier: already served
+                order["prep_history"]["picked_up"] = order["created_at"]
         # Demo QR orders so the pickup flow can be tried straight away.
         for demo in self._seed.get("qr_orders", []):
             res = self.create_order(demo["table_id"], demo["items"], source="qr", note=demo.get("note", ""))
@@ -89,6 +95,30 @@ class MockAdapter(DataAdapter):
         if t and t["state"] == "Clean":
             t["state"] = "Occupied"
 
+    def _work_min(self, o):
+        """Minutes of work in one order: the slowest item, plus a little for each extra item."""
+        menu, pm = self._menu_by_code, self.prep_minutes
+        per = [pm.get(menu[i["item_code"]].get("category_en"), pm.get("default", 3))
+               for i in o["items"] for _ in range(i["qty"])]
+        return max(per, default=0) + pm.get("per_extra_item", 1) * max(len(per) - 1, 0)
+
+    def _eta(self, o):
+        """Estimated minutes until the order is ready, or None when it does not apply.
+        Own work, plus the queue ahead of it shared between the staff, minus time already spent."""
+        if o["status"] == "rejected" or o.get("prep_status") in ("ready", "picked_up"):
+            return 0 if o.get("prep_status") in ("ready", "picked_up") else None
+        if o.get("prep_status") == "almost_ready":
+            return 1
+        ahead = [x for x in self.orders.values()
+                 if x is not o and x["status"] == "approved" and x.get("prep_status") in ("new", "preparing")
+                 and x["created_at"] < o["created_at"]]
+        staff = max(int(self.prep_minutes.get("staff", 2)), 1)
+        eta = self._work_min(o) + sum(self._work_min(x) for x in ahead) / staff
+        started = o.get("prep_history", {}).get("preparing")
+        if started:
+            eta -= (datetime.now() - datetime.fromisoformat(started)).total_seconds() / 60
+        return max(1, math.ceil(eta))
+
     def _order_view(self, order_id):
         o = self.orders.get(order_id)
         if not o:
@@ -101,6 +131,7 @@ class MockAdapter(DataAdapter):
                 "source": o.get("source", "cashier"), "note": o.get("note", ""),
                 "pickup_no": o.get("pickup_no"), "prep_status": o.get("prep_status", "new"),
                 "prep_updated_at": o.get("prep_updated_at", o["created_at"]),
+                "prep_history": dict(o.get("prep_history", {})), "eta_min": self._eta(o),
                 "approval_id": f"A-{o['order_id']}" if f"A-{o['order_id']}" in self.approvals else None}
 
     # ---------- menu ----------
@@ -169,7 +200,7 @@ class MockAdapter(DataAdapter):
                      "discount_pct": float(discount_pct or 0), "items": clean, "status": "pending",
                      "source": source, "note": note, "agent_summary": agent_summary,
                      "pickup_no": self._pickup, "prep_status": "new", "prep_updated_at": now,
-                     "token": secrets.token_urlsafe(12)}
+                     "prep_history": {"new": now}, "token": secrets.token_urlsafe(12)}
             self.orders[order["order_id"]] = order
             t["active_order_id"] = order["order_id"]
             self._log("ORDER_CREATED", order_id=order["order_id"], table_id=table_id, source=source,
@@ -209,6 +240,7 @@ class MockAdapter(DataAdapter):
             if o["status"] != "approved":
                 raise ValueError(f"{order_id} is waiting for approval; approve it first")
             old, o["prep_status"], o["prep_updated_at"] = o.get("prep_status", "new"), status, _now()
+            o.setdefault("prep_history", {})[status] = o["prep_updated_at"]
             self._log("PREP_STATUS", order_id=order_id, table_id=o["table_id"], old=old, new=status)
         return self._order_view(order_id)
 

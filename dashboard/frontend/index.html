@@ -6,7 +6,7 @@
   <title>Smart Café OS — Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Readex+Pro:wght@300;400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/styles.css?v=4">
 </head>
 <body>
   <header class="topbar">
@@ -22,6 +22,8 @@
       <span class="muted" id="last-refresh">—</span>
       <a class="btn ghost" href="/cashier" style="display:inline-flex;align-items:center;text-decoration:none">Cashier pickup</a>
       <a class="btn ghost" href="/order?table=T1" style="display:inline-flex;align-items:center;text-decoration:none">Guest QR order</a>
+      <a class="btn ghost" href="/board" style="display:inline-flex;align-items:center;text-decoration:none">Pickup board</a>
+      <a class="btn ghost" href="/report" style="display:inline-flex;align-items:center;text-decoration:none">Daily report</a>
       <button class="btn ghost" id="refresh-btn" type="button">Refresh</button>
     </div>
   </header>
@@ -135,7 +137,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="/static/api.js"></script>
-  <script src="/static/app.js"></script>
+  <script src="/static/api.js?v=4"></script>
+  <script src="/static/app.js?v=4"></script>
 </body>
 </html>

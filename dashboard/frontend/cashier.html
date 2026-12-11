@@ -6,7 +6,7 @@
   <title>الكاشير · استلام الطلبات · Smart Café OS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/qr.css">
+  <link rel="stylesheet" href="/static/qr.css?v=4">
 </head>
 <body>
   <header class="qbar">
@@ -16,6 +16,8 @@
     </div>
     <nav>
       <a href="/">لوحة التحكم</a>
+      <a href="/board" target="_blank" rel="noopener">شاشة الطلبات</a>
+      <a href="/report">تقرير اليوم</a>
       <button type="button" id="toggle-qr">رموز QR للطاولات</button>
       <span class="muted" id="updated" style="align-self:center;color:#9aa0a6;font-size:13px"></span>
     </nav>
@@ -41,7 +43,7 @@
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/static/api.js"></script>
-  <script src="/static/cashier.js"></script>
+  <script src="/static/api.js?v=4"></script>
+  <script src="/static/cashier.js?v=4"></script>
 </body>
 </html>

@@ -29,6 +29,11 @@ const Api = (() => {
     qrStatus: (id, token) => request("GET", `/api/qr/orders/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`),
     orders: (includeDone) => request("GET", "/api/orders" + (includeDone ? "?include_done=true" : "")),
     setPrep: (id, status) => request("POST", `/api/orders/${encodeURIComponent(id)}/prep`, { status }),
+    board: () => request("GET", "/api/board"),
+    pushKey: () => request("GET", "/api/push/key"),
+    pushSubscribe: (body) => request("POST", "/api/push/subscribe", body),
+    report: () => request("GET", "/api/report/daily"),
+    reportSummary: (ai = true) => request("POST", `/api/report/daily/summary?ai=${ai}`),
     agentStatus: () => request("GET", "/api/agent/status"),
     agentOrder: (text) => request("POST", "/api/agent/order", { text }),
   };

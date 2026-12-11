@@ -6,6 +6,13 @@
     {"table_id": "T4", "items": [{"item_code": "green_tea_m_hot", "qty": 2}, {"item_code": "cookie_choc_chip_std_room", "qty": 1}],
      "prep_status": "almost_ready", "note": "Demo QR order"}
   ],
+  "prep_minutes": {
+    "_note": "Minutes to make one item, by menu category_en. Used for the guest's estimated ready time.",
+    "Hot Coffee": 3, "Iced Coffee": 3, "Blended & Frappe": 4, "Tea & Hot Drinks": 2,
+    "Juices & Smoothies": 4, "Cold Drinks & Refreshers": 1, "Kids Corner": 2,
+    "Pastries & Sweets": 2, "Sandwiches & Salads": 5, "Cakes & Desserts": 2,
+    "default": 3, "per_extra_item": 1, "staff": 2
+  },
   "rules": {
     "max_total_jod": 15.0,
     "max_auto_discount": 0.10,

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>شاشة الطلبات · Smart Café OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500&family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --band: #0a0a0a; --ink: #fff; --muted: #9aa0a6; --line: #2a2d30; --blue: #1c69d4; --ok: #1e9e55; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { background: var(--band); color: var(--ink); font-family: "Readex Pro", system-ui, sans-serif;
+           display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
+    header { display: flex; justify-content: space-between; align-items: baseline; padding: 2.2vh 3vw;
+             border-bottom: 3px solid var(--blue); }
+    header h1 { margin: 0; font-weight: 300; font-size: clamp(22px, 3.2vw, 46px); }
+    header .clock { font-family: "Barlow", sans-serif; font-weight: 300; font-size: clamp(20px, 2.6vw, 40px); color: var(--muted); }
+    main { display: grid; grid-template-columns: 1fr 1fr 1.6fr; min-height: 0; }
+    section { padding: 2.5vh 2.2vw; border-inline-start: 1px solid var(--line); min-height: 0; overflow: hidden; }
+    section:first-child { border: 0; }
+    h2 { margin: 0 0 2vh; font-weight: 400; font-size: clamp(18px, 2.2vw, 34px); display: flex; align-items: center; gap: .6em; }
+    h2::before { content: ""; width: .7em; height: .7em; border-radius: 50%; background: var(--muted); flex: none; }
+    #c-almost h2::before { background: var(--blue); }
+    #c-ready { background: #0e1a12; }
+    #c-ready h2 { color: #7ee2a6; }
+    #c-ready h2::before { background: var(--ok); }
+    .nums { display: flex; flex-wrap: wrap; gap: 1.2vh 1.6vw; align-content: flex-start; }
+    .n { font-family: "Barlow", sans-serif; font-variant-numeric: tabular-nums; font-weight: 300; line-height: 1;
+         font-size: clamp(30px, 4.4vw, 76px); color: #d7dadd; }
+    #c-almost .n { color: #8fb9f2; }
+    #c-ready .n { font-size: clamp(48px, 8vw, 140px); color: #fff; font-weight: 400; }
+    .n.new { animation: pop 1s ease-out 4; }
+    @keyframes pop { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+    @media (prefers-reduced-motion: reduce) { .n.new { animation: none; text-decoration: underline; } }
+    .empty { color: #5c6166; font-size: clamp(16px, 1.6vw, 24px); }
+    footer { padding: 1.4vh 3vw; color: var(--muted); font-size: clamp(14px, 1.4vw, 22px); border-top: 1px solid var(--line);
+             display: flex; justify-content: space-between; gap: 1em; }
+    #sound { background: transparent; border: 1px solid var(--line); color: var(--muted); font: inherit; padding: .2em .8em; cursor: pointer; }
+    .offline { color: #f2a7ab; }
+    @media (max-width: 760px) { body { overflow: auto; } main { grid-template-columns: 1fr; } section { border: 0; border-top: 1px solid var(--line); } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>الطلبات · Smart Café OS</h1>
+    <div class="clock" id="clock"></div>
+  </header>
+  <main>
+    <section id="c-prep"><h2>قيد التحضير</h2><div class="nums" id="l-prep"></div></section>
+    <section id="c-almost"><h2>قرب يجهز</h2><div class="nums" id="l-almost"></div></section>
+    <section id="c-ready" aria-live="polite"><h2>جاهز، تفضّل استلم من الكاشير</h2><div class="nums" id="l-ready"></div></section>
+  </main>
+  <footer>
+    <span id="status">بنحمّل…</span>
+    <button id="sound" type="button">🔔 شغّل الصوت</button>
+  </footer>
+  <script src="/static/api.js?v=4"></script>
+  <script src="/static/board.js?v=4"></script>
+</body>
+</html>

@@ -15,12 +15,15 @@ from pydantic import BaseModel, Field
 
 from .adapters import NotSupported, PREP_STATUSES, TABLE_STATES, get_adapter
 from .agent import EFFORT, MODEL, AgentError, OrderAgent
+from .push import Push
+from .report import build_report, summarize
 
 FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
 
-app = FastAPI(title="Smart Café OS Dashboard", version="0.2.0")
+app = FastAPI(title="Smart Café OS Dashboard", version="0.3.0")
 data = get_adapter()
 agent = OrderAgent(data)
+push = Push()
 
 
 def _call(fn, *args):
@@ -179,9 +182,78 @@ def orders(table: str | None = None, include_done: bool = False):
     return _call(data.get_orders, table.upper() if table else None, include_done)
 
 
+PUSH_TEXT = {
+    "almost_ready": ("طلبك قرب يجهز ☕", "طلب رقم #{no}: تقدر تتوجه للكاشير هلأ."),
+    "ready": ("طلبك جاهز! ✅", "طلب رقم #{no}: تفضّل استلمه من عند الكاشير."),
+}
+
+
 @app.post("/api/orders/{order_id}/prep")
 def order_prep(order_id: str, body: PrepStatus):
-    return _call(data.set_prep_status, order_id, body.status)
+    order = _call(data.set_prep_status, order_id, body.status)
+    if body.status in PUSH_TEXT:
+        title, text = PUSH_TEXT[body.status]
+        order["push_sent"] = push.notify(order_id, title, text.format(no=order["pickup_no"]),
+                                         f"/order?table={order['table_id']}")
+    elif body.status == "picked_up":
+        push.forget(order_id)
+    return order
+
+
+# ---------------- push notifications ----------------
+class PushSub(BaseModel):
+    order_id: str
+    token: str
+    subscription: dict
+
+
+@app.get("/api/push/key")
+def push_key():
+    return {"enabled": push.enabled, "public_key": push.public_key}
+
+
+@app.post("/api/push/subscribe")
+def push_subscribe(body: PushSub, request: Request):
+    _call(data.get_order_public, body.order_id, body.token)      # only the guest who placed it
+    try:
+        return push.subscribe(body.order_id, body.subscription, str(request.base_url))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/sw.js")
+def service_worker():
+    # Served from the root so it may control /order.
+    return FileResponse(FRONTEND / "sw.js", media_type="text/javascript",
+                        headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
+
+
+# ---------------- ready-orders board (TV by the counter) ----------------
+@app.get("/api/board")
+def board():
+    """Pickup numbers only: no items, names or tables, so it is safe on a public screen."""
+    out = {"preparing": [], "almost_ready": [], "ready": []}
+    for o in _call(data.get_orders):
+        if o["status"] != "approved":
+            continue
+        key = "preparing" if o["prep_status"] in ("new", "preparing") else o["prep_status"]
+        if key in out:
+            out[key].append({"no": o["pickup_no"], "since": o["prep_updated_at"]})
+    for v in out.values():
+        v.sort(key=lambda x: x["no"])
+    return out
+
+
+# ---------------- end-of-day report ----------------
+@app.get("/api/report/daily")
+def report_daily():
+    return _call(build_report, data)
+
+
+@app.post("/api/report/daily/summary")
+def report_summary(ai: bool = True):
+    report = _call(build_report, data)
+    return {"report": report, "summary": summarize(report, use_ai=ai and _has_credentials())}
 
 
 @app.get("/api/qr/{table_id}.svg")
@@ -196,6 +268,15 @@ def table_qr(table_id: str, request: Request):
     buf = io.BytesIO()
     qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=12, border=2).save(buf)
     return Response(buf.getvalue(), media_type="image/svg+xml")
+
+
+@app.middleware("http")
+async def no_stale_pages(request: Request, call_next):
+    """Phones keep old JS for days otherwise; make them re-check after every deploy."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
@@ -216,3 +297,13 @@ def order_page():
 @app.get("/cashier")
 def cashier_page():
     return FileResponse(FRONTEND / "cashier.html")
+
+
+@app.get("/board")
+def board_page():
+    return FileResponse(FRONTEND / "board.html")
+
+
+@app.get("/report")
+def report_page():
+    return FileResponse(FRONTEND / "report.html")
