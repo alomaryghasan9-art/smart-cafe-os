@@ -4,8 +4,10 @@ Run from the dashboard folder:
     uvicorn backend.app:app --port 8000
 Then open http://127.0.0.1:8000
 """
+import base64
 import io
 import os
+import secrets
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, Request
@@ -117,10 +119,34 @@ def vision():
     return _call(data.get_vision)
 
 
+_frame = {"jpg": None, "ts": None}     # last annotated camera image (kept in memory only)
+
+
 @app.post("/api/vision/ingest")
-def vision_ingest(payload: dict = Body(...)):
-    """The Blender/YOLO pipeline POSTs its detection JSON here."""
+def vision_ingest(request: Request, payload: dict = Body(...)):
+    """The bridge (vision_bridge/bridge.py) POSTs detections here, tagged with table_id.
+    When VISION_TOKEN is set on the server, the request must carry the same value in X-Vision-Token."""
+    expected = os.getenv("VISION_TOKEN", "")
+    if expected and not secrets.compare_digest(request.headers.get("X-Vision-Token", ""), expected):
+        raise HTTPException(401, "Wrong or missing X-Vision-Token")
+    image = payload.pop("image_jpg_b64", None)
+    if image:
+        try:
+            raw = base64.b64decode(image, validate=True)
+        except ValueError:
+            raise HTTPException(400, "image_jpg_b64 is not valid base64")
+        if len(raw) > 2_000_000 or not raw.startswith(b"\xff\xd8"):
+            raise HTTPException(400, "image must be a JPEG under 2 MB")
+        _frame.update(jpg=raw, ts=payload.get("timestamp"))
+        payload["has_image"] = True
     return _call(data.ingest_vision, payload)
+
+
+@app.get("/api/vision/frame.jpg")
+def vision_frame():
+    if not _frame["jpg"]:
+        raise HTTPException(404, "No camera image yet")
+    return Response(_frame["jpg"], media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/audit")
@@ -256,18 +282,32 @@ def report_summary(ai: bool = True):
     return {"report": report, "summary": summarize(report, use_ai=ai and _has_credentials())}
 
 
-@app.get("/api/qr/{table_id}.svg")
-def table_qr(table_id: str, request: Request):
-    """Printable QR that opens the guest order page for this table."""
+def _qr_svg(url):
     import qrcode
     import qrcode.image.svg
-    table_id = table_id.upper()
-    if table_id not in _table_ids():
-        raise HTTPException(404, f"Unknown table {table_id}")
-    url = f"{str(request.base_url).rstrip('/')}/order?table={table_id}"
     buf = io.BytesIO()
     qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=12, border=2).save(buf)
     return Response(buf.getvalue(), media_type="image/svg+xml")
+
+
+STAFF_PAGES = {"cashier": "/cashier", "board": "/board", "report": "/report", "dashboard": "/"}
+
+
+@app.get("/api/qr/page/{name}.svg")
+def page_qr(name: str, request: Request):
+    """QR for a staff page (cashier, board, report, dashboard), e.g. to open it on a tablet."""
+    if name not in STAFF_PAGES:
+        raise HTTPException(404, f"Unknown page {name}")
+    return _qr_svg(str(request.base_url).rstrip("/") + STAFF_PAGES[name])
+
+
+@app.get("/api/qr/{table_id}.svg")
+def table_qr(table_id: str, request: Request):
+    """Printable QR that opens the guest order page for this table."""
+    table_id = table_id.upper()
+    if table_id not in _table_ids():
+        raise HTTPException(404, f"Unknown table {table_id}")
+    return _qr_svg(f"{str(request.base_url).rstrip('/')}/order?table={table_id}")
 
 
 @app.middleware("http")

@@ -173,6 +173,15 @@ function renderVision() {
     return;
   }
   $("feed-label").textContent = `${(v.source || "live").toUpperCase()} · ${v.camera || "camera"}`;
+  // Real camera frame behind the boxes, when the bridge sent one. Box coordinates are 0-1, so the
+  // panel takes the frame's aspect ratio and the boxes line up with the picture.
+  const img = $("feed-img");
+  if (v.has_image) {
+    const src = `/api/vision/frame.jpg?t=${encodeURIComponent(v.timestamp || "")}`;
+    if (img.dataset.src !== src) { img.src = src; img.dataset.src = src; }
+    img.hidden = false;
+  } else { img.hidden = true; }
+  if (v.frame?.width && v.frame?.height) $("feed").style.aspectRatio = `${v.frame.width} / ${v.frame.height}`;
   const dets = v.detections || [];
   const classes = [...new Set(dets.map((d) => d.class))];
   $("vision-legend").innerHTML = classes.map((c) => `

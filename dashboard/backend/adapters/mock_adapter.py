@@ -13,6 +13,7 @@ from pathlib import Path
 from .base import DataAdapter, PREP_STATUSES, TABLE_STATES
 from .. import rules
 from ..menu_loader import load_menu, stock_status
+from ..vision import table_states
 
 
 def _now():
@@ -292,12 +293,28 @@ class MockAdapter(DataAdapter):
         return self.vision
 
     def ingest_vision(self, payload):
-        if "detections" not in payload:
+        """Stores the latest camera frame's detections and updates the tables the camera saw."""
+        if not isinstance(payload.get("detections"), list):
             raise ValueError("payload needs a 'detections' list")
+        states = table_states(payload["detections"], set(self.tables))
+        changed = {}
         with self._lock:
-            self.vision = {**payload, "timestamp": payload.get("timestamp") or _now()}
-            self._log("VISION_INGEST", camera=payload.get("camera"), n=len(payload["detections"]))
-        return self.vision
+            now = _now()
+            self.vision = {**payload, "timestamp": payload.get("timestamp") or now, "table_states": states}
+            for tid, s in states.items():
+                t = self.tables[tid]
+                t["guests"] = s["guests"]
+                if s["left_behind"]:
+                    t["left_behind"] = {"object": s["left_behind"], "detected_at": now}
+                else:
+                    t.pop("left_behind", None)
+                if t["state"] != s["state"]:
+                    changed[tid] = [t["state"], s["state"]]
+                    self._log("TABLE_STATE", table_id=tid, old=t["state"], new=s["state"], by="camera")
+                    t["state"] = s["state"]
+            self._log("VISION_INGEST", camera=payload.get("camera"), n=len(payload["detections"]),
+                      tables=len(states), changed=len(changed))
+        return {**self.vision, "changed": changed}
 
     def get_audit(self):
         return self.audit[:200]

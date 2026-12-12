@@ -18,7 +18,7 @@
       <a href="/">لوحة التحكم</a>
       <a href="/board" target="_blank" rel="noopener">شاشة الطلبات</a>
       <a href="/report">تقرير اليوم</a>
-      <button type="button" id="toggle-qr">رموز QR للطاولات</button>
+      <button type="button" id="toggle-qr">رموز QR</button>
       <span class="muted" id="updated" style="align-self:center;color:#9aa0a6;font-size:13px"></span>
     </nav>
   </header>
@@ -30,7 +30,13 @@
         <p class="muted" style="margin:0">حط كل رمز على طاولته. الزبون بيمسحه بكاميرا التلفون وبيطلب مباشرة.</p>
         <button class="ghost" type="button" id="print-qr">اطبع الرموز</button>
       </div>
+      <h2 style="margin:14px 0 0;font-size:18px">للزبائن: رمز لكل طاولة</h2>
       <div class="qrgrid" id="qrgrid"></div>
+      <div class="no-print">
+        <h2 style="margin:6px 0 0;font-size:18px">للموظفين: افتح الصفحة على تلفون أو تابلت</h2>
+        <p class="muted" style="margin:4px 0 0;font-size:14px">هدول للموظفين بس. لا تحطهم على الطاولات.</p>
+        <div class="qrgrid" id="staffgrid"></div>
+      </div>
     </section>
 
     <div class="filters">

@@ -93,6 +93,12 @@
         return `<div class="qrcard"><b>${t}</b><img src="/api/qr/${t}.svg" alt="رمز QR لطاولة ${t}"><a href="${url}" target="_blank" rel="noopener">${esc(url)}</a></div>`;
       }).join("");
     } catch { tables = ["T1", "T2", "T3", "T4", "T5", "T6"]; }
+    const staff = [["cashier", "/cashier", "الكاشير"], ["board", "/board", "شاشة الطلبات"],
+                   ["report", "/report", "تقرير اليوم"], ["dashboard", "/", "لوحة التحكم"]];
+    $("staffgrid").innerHTML = staff.map(([k, path, label]) => {
+      const url = location.origin + path;
+      return `<div class="qrcard"><b style="font-family:inherit;font-size:20px">${label}</b><img src="/api/qr/page/${k}.svg" alt="رمز QR لصفحة ${label}"><a href="${url}" target="_blank" rel="noopener">${esc(url)}</a></div>`;
+    }).join("");
     await load();
     setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
   }
